@@ -1,0 +1,21 @@
+{
+    "bangumi": {
+        "app_id": "",
+        "app_secret": "",
+        "access_token": "",
+        "refresh_token": ""
+    },
+    "deepseek": {
+        "api_key": ""
+    },
+    "qbittorrent": {
+        "host": "localhost",
+        "port": 8080,
+        "username": "admin",
+        "password": ""
+    },
+    "paths": {
+        "download_dir": "",
+        "archive_dir": ""
+    }
+}

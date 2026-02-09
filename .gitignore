@@ -1,0 +1,36 @@
+# === 1. 屏蔽 Python 系统垃圾 ===
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+venv/
+.env
+
+# === 2. 🛡️ 屏蔽核心敏感配置 (最重要！) ===
+config.json
+AutoArchive/config.json
+
+# === 3. 🛡️ 屏蔽本地数据库 (你的密码本) ===
+local_keys_db.json
+AutoArchive/local_keys_db.json
+
+# === 4. 屏蔽运行日志 ===
+*.log
+*_log.txt
+archive_log.txt
+upload_log.txt
+
+# === 5. 屏蔽数据文件/归档文件 ===
+*.7z
+*.zip
+*.rar
+*.mp4
+*.mkv
+*.torrent
+
+# === 6. 屏蔽生成的文件夹内容 ===
+# 保留文件夹本身，但忽略里面的内容
+AutoArchive/output_archives/*
+!AutoArchive/output_archives/.gitkeep
+AutoArchive/restored_files/*
+!AutoArchive/restored_files/.gitkeep
