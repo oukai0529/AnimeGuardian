@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AnimeGuardian v2.0 控制台</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #171a23;
+      --panel-2: #1e2230;
+      --border: #2a2f40;
+      --text: #e6e8f0;
+      --muted: #8b92a8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+    .badge {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #60a5fa;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: #47506c; background: #252a3b; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); }
+    button.sm { padding: 4px 10px; font-size: 12px; }
+
+    .alert-banner {
+      display: none;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+      padding: 12px 16px;
+      border-radius: 10px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    .alert-banner strong { color: #f87171; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      padding: 10px 16px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .tab.active {
+      color: #fff;
+      border-bottom-color: var(--accent);
+    }
+
+    .grid-health {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .stat-title { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .stat-row { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px rgba(34, 197, 94, 0.6); }
+    .dot.err { background: var(--err); box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+    .dot.warn { background: var(--warn); }
+    .stat-sub { font-size: 12px; color: var(--muted); margin-top: 4px; word-break: break-all; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 820px) { .two-col { grid-template-columns: 1fr; } }
+
+    .item-list { display: flex; flex-direction: column; gap: 10px; }
+    .item {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .item-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 500; }
+    .item-meta { font-size: 12px; color: var(--muted); margin-top: 4px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .progress-bg { height: 6px; background: #262b3d; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .progress-fill { height: 100%; background: var(--accent); transition: width 0.3s ease; }
+
+    .log-console {
+      background: #0b0d12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.6;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+    .log-line { white-space: pre-wrap; word-break: break-word; }
+    .lvl-ERROR, .lvl-CRITICAL { color: #f87171; font-weight: 600; }
+    .lvl-WARNING { color: #fbbf24; }
+    .lvl-INFO { color: #cbd5e1; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 760px) { .form-grid { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    input, select, textarea {
+      width: 100%;
+      background: #0e1118;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 20px 0; }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px;
+      background: #1e293b; border: 1px solid #334155; color: #f8fafc;
+      padding: 10px 16px; border-radius: 9px; font-size: 13px;
+      display: none; box-shadow: 0 10px 25px rgba(0,0,0,0.45);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <h1>🛡️ AnimeGuardian</h1>
+        <span class="badge">v2.0.0</span>
+        <span class="badge" id="hdr-mode">加载中</span>
+      </div>
+      <div class="header-actions">
+        <button onclick="runAction('/api/actions/health', '已刷新健康检查')">健康检查</button>
+        <button onclick="runAction('/api/actions/archive-watched', '已触发已看番剧归档')">归档已看</button>
+        <button class="primary" onclick="runAction('/api/actions/sync', '已触发后台追番同步')">立即同步</button>
+      </div>
+    </header>
+
+    <div class="alert-banner" id="error-banner"></div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="overview">总览监控</button>
+      <button class="tab" data-tab="vault">密钥保险库</button>
+      <button class="tab" data-tab="logs">实时日志</button>
+      <button class="tab" data-tab="settings">策略与存储设置</button>
+    </div>
+
+    <!-- Tab 1: Overview -->
+    <div class="section active" id="tab-overview">
+      <div class="grid-health" id="health-grid"></div>
+      <div class="two-col">
+        <div class="card">
+          <h2><span>正在下载 (qBittorrent)</span><span class="stat-title" id="dl-count">0</span></h2>
+          <div class="item-list" id="torrent-list"></div>
+        </div>
+        <div class="card">
+          <h2><span>最近归档记录</span><span class="stat-title" id="arc-count">0</span></h2>
+          <div class="item-list" id="archive-list"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2><span>在追番剧与进度</span><span class="stat-title" id="sync-meta"></span></h2>
+        <div class="item-list" id="episode-list"></div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Vault -->
+    <div class="section" id="tab-vault">
+      <div class="card">
+        <h2>
+          <span>加密密钥保险库（与 AutoArchive 互通）</span>
+          <input type="text" id="vault-search" placeholder="搜索文件名或 MD5..." style="width:240px" oninput="renderVault()" />
+        </h2>
+        <div style="overflow-x:auto">
+          <table>
+            <thead><tr><th>原始名称</th><th>归档文件名</th><th>MD5</th><th>创建时间</th><th>密码</th></tr></thead>
+            <tbody id="vault-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 3: Logs -->
+    <div class="section" id="tab-logs">
+      <div class="card">
+        <h2>
+          <span>运行日志流</span>
+          <select id="log-filter" style="width:130px" onchange="refreshLogs()">
+            <option value="ALL">全部级别</option>
+            <option value="INFO">INFO</option>
+            <option value="WARNING">WARNING</option>
+            <option value="ERROR">ERROR</option>
+          </select>
+        </h2>
+        <div class="log-console" id="log-console"></div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Settings -->
+    <div class="section" id="tab-settings">
+      <div class="card">
+        <h2><span>字幕组偏好、归档策略与通用云存储</span><button class="primary" onclick="saveSettings()">保存并立即生效</button></h2>
+        <div class="form-grid">
+          <div>
+            <label>字幕组优先级（每行一个，越靠前越优先）</label>
+            <textarea id="cfg-subgroups"></textarea>
+          </div>
+          <div>
+            <label>画质与语言优先级（画质逗号分隔）</label>
+            <input id="cfg-resolutions" placeholder="1080p, 2160p, 4K, 720p" style="margin-bottom:8px" />
+            <input id="cfg-languages" placeholder="简日, 简体, CHS, GB, 繁日" />
+          </div>
+          <div>
+            <label>归档触发模式</label>
+            <select id="cfg-archive-mode">
+              <option value="on_download">on_download（下载完成后立即归档）</option>
+              <option value="on_watched">on_watched（Bangumi 标为已看后再归档）</option>
+              <option value="both">both（两者皆触发）</option>
+            </select>
+          </div>
+          <div>
+            <label>追番来源 (Tracker)</label>
+            <select id="cfg-tracker-provider">
+              <option value="bangumi">Bangumi API（支持自动续期）</option>
+              <option value="local">本地追番清单（config.json）</option>
+            </select>
+          </div>
+          <div>
+            <label>通用冷备存储后端（替代百度网盘）</label>
+            <select id="cfg-storage-backend" onchange="toggleStorageFields()">
+              <option value="local">Local（本地目录 / 挂载盘）</option>
+              <option value="webdav">WebDAV（Alist / Nextcloud / 坚果云 / NAS）</option>
+              <option value="rclone">rclone（Google Drive / OneDrive / S3 / R2 等）</option>
+            </select>
+          </div>
+          <div>
+            <label>调度间隔（分钟） / TTL 清理原视频天数（0=不清理）</label>
+            <div style="display:flex;gap:8px">
+              <input id="cfg-interval" type="number" min="5" placeholder="30" />
+              <input id="cfg-ttl-days" type="number" min="0" placeholder="0" />
+            </div>
+          </div>
+        </div>
+
+        <div id="box-local" style="margin-top:14px">
+          <label>Local 目标目录</label>
+          <input id="cfg-local-dir" placeholder="/mnt/d/Anime_Archive" />
+        </div>
+        <div id="box-webdav" class="form-grid" style="margin-top:14px;display:none">
+          <div><label>WebDAV 服务地址</label><input id="cfg-webdav-url" placeholder="https://dav.example.com/dav" /></div>
+          <div><label>WebDAV 远端目录</label><input id="cfg-webdav-dir" placeholder="/AnimeGuardian" /></div>
+          <div><label>WebDAV 用户名</label><input id="cfg-webdav-user" /></div>
+          <div><label>WebDAV 密码（留空或保持掩码则不修改）</label><input id="cfg-webdav-pass" type="password" /></div>
+        </div>
+        <div id="box-rclone" class="form-grid" style="margin-top:14px;display:none">
+          <div><label>rclone Remote 路径</label><input id="cfg-rclone-remote" placeholder="gdrive:AnimeGuardian" /></div>
+          <div><label>rclone 可执行文件</label><input id="cfg-rclone-bin" placeholder="rclone" /></div>
+        </div>
+
+        <div style="margin-top:16px">
+          <label>远程字幕组偏好 JSON URL（可选，支持 GitHub Raw / Gist）</label>
+          <input id="cfg-remote-prefs" placeholder="https://gist.githubusercontent.com/..." />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let vaultRecords = [];
+    let currentCfg = null;
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'vault') refreshVault();
+        if (btn.dataset.tab === 'logs') refreshLogs();
+        if (btn.dataset.tab === 'settings') loadConfig();
+      });
+    });
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      setTimeout(() => el.style.display = 'none', 2600);
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    function fmtSpeed(bps) {
+      if (!bps) return '0 KB/s';
+      if (bps > 1048576) return (bps / 1048576).toFixed(2) + ' MB/s';
+      return (bps / 1024).toFixed(0) + ' KB/s';
+    }
+
+    async function runAction(url, okMsg) {
+      try {
+        const res = await fetch(url, { method: 'POST' });
+        const data = await res.json();
+        showToast(data.message || okMsg);
+        setTimeout(refreshStatus, 600);
+      } catch (e) {
+        showToast('请求失败: ' + e);
+      }
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch('/api/status');
+        const data = await res.json();
+        document.getElementById('hdr-mode').textContent =
+          `存储: ${data.storage_backend} · 模式: ${data.archive_mode}` + (data.running_task ? ` · 运行中: ${data.running_task}` : '');
+
+        const banner = document.getElementById('error-banner');
+        const errs = data.recent_errors || [];
+        if (data.last_error) {
+          banner.style.display = 'block';
+          banner.innerHTML = `<strong>⚠ 最近错误 (${esc(data.last_error.timestamp)}):</strong> ${esc(data.last_error.message)}`;
+        } else if (errs.length) {
+          const e = errs[errs.length - 1];
+          banner.style.display = 'block';
+          banner.innerHTML = `<strong>⚠ 错误 (${esc(e.timestamp)}):</strong> ${esc(e.message)}`;
+        } else {
+          banner.style.display = 'none';
+        }
+
+        const healthGrid = document.getElementById('health-grid');
+        const healthEntries = Object.values(data.health || {});
+        healthGrid.innerHTML = healthEntries.length
+          ? healthEntries.map(h => `
+            <div class="card">
+              <div class="stat-title">${esc(h.name)}</div>
+              <div class="stat-row"><span class="dot ${h.ok ? 'ok' : 'err'}"></span><span>${h.ok ? '正常' : '异常'}</span></div>
+              <div class="stat-sub">${esc(h.message)}</div>
+            </div>`).join('')
+          : '<div class="card"><div class="stat-sub">点击右上角「健康检查」检测各组件状态。</div></div>';
+
+        const torrents = data.active_torrents || [];
+        document.getElementById('dl-count').textContent = `${torrents.length} 个任务`;
+        document.getElementById('torrent-list').innerHTML = torrents.length
+          ? torrents.map(t => `
+            <div class="item">
+              <div class="item-top"><span>${esc(t.name)}</span><span>${t.progress}%</span></div>
+              <div class="item-meta">状态: ${esc(t.state)} · ↓ ${fmtSpeed(t.dlspeed)} · ↑ ${fmtSpeed(t.upspeed)}</div>
+              <div class="progress-bg"><div class="progress-fill" style="width:${t.progress}%"></div></div>
+            </div>`).join('')
+          : '<div class="empty">当前无活跃下载任务</div>';
+
+        const archives = data.archives || [];
+        document.getElementById('arc-count').textContent = `${archives.length} 条`;
+        document.getElementById('archive-list').innerHTML = archives.length
+          ? archives.slice(0, 6).map(a => `
+            <div class="item">
+              <div class="item-top">
+                <span>${esc(a.original_name)}</span>
+                <span style="color:${a.upload_ok ? 'var(--ok)' : 'var(--err)'}">${a.upload_ok ? '已冷备' : '上传失败'}</span>
+              </div>
+              <div class="item-meta">${esc(a.storage_backend)} → ${esc(a.archive_name)} · ${esc(a.created_at)}</div>
+            </div>`).join('')
+          : '<div class="empty">暂无归档记录</div>';
+
+        document.getElementById('sync-meta').textContent = data.last_sync
+          ? `上次同步: ${data.last_sync.timestamp} (新增 ${data.last_sync.queued} / 去重 ${data.last_sync.skipped_dup})`
+          : '尚未执行同步';
+        const episodes = data.episodes || [];
+        document.getElementById('episode-list').innerHTML = episodes.length
+          ? episodes.slice(0, 12).map(ep => `
+            <div class="item">
+              <div class="item-top">
+                <span>《${esc(ep.title)}》 第 ${ep.episode} 集</span>
+                <span class="badge">${esc(ep.status)}</span>
+              </div>
+              <div class="item-meta">${esc(ep.torrent_title || ep.archive_name || '')} · ${esc(ep.updated_at || '')}</div>
+            </div>`).join('')
+          : '<div class="empty">暂无同步记录，点击右上角「立即同步」开始</div>';
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function refreshVault() {
+      const res = await fetch('/api/vault');
+      const data = await res.json();
+      vaultRecords = data.records || [];
+      renderVault();
+    }
+
+    function renderVault() {
+      const q = (document.getElementById('vault-search').value || '').toLowerCase().trim();
+      const rows = vaultRecords.filter(r =>
+        !q ||
+        String(r.original_name || '').toLowerCase().includes(q) ||
+        String(r.archive_name || '').toLowerCase().includes(q) ||
+        String(r.md5 || '').toLowerCase().includes(q)
+      );
+      document.getElementById('vault-tbody').innerHTML = rows.length
+        ? rows.map((r, i) => `
+          <tr>
+            <td>${esc(r.original_name)}</td>
+            <td class="mono">${esc(r.archive_name)}</td>
+            <td class="mono">${esc(String(r.md5 || '').slice(0, 12))}…</td>
+            <td class="mono">${esc(r.created_at || '')}</td>
+            <td><button class="sm" onclick='copyPw(${JSON.stringify(r.password || "")}, this)'>复制密码</button></td>
+          </tr>`).join('')
+        : '<tr><td colspan="5" class="empty">暂无匹配记录</td></tr>';
+    }
+
+    function copyPw(pw, btn) {
+      navigator.clipboard.writeText(pw).then(() => {
+        const old = btn.textContent;
+        btn.textContent = '已复制 ✓';
+        setTimeout(() => btn.textContent = old, 1400);
+      });
+    }
+
+    async function refreshLogs() {
+      const lvl = document.getElementById('log-filter').value;
+      const res = await fetch(`/api/logs?level=${encodeURIComponent(lvl)}&limit=200`);
+      const data = await res.json();
+      const box = document.getElementById('log-console');
+      box.innerHTML = (data.logs || []).map(l =>
+        `<div class="log-line lvl-${esc(l.level)}">[${esc(l.timestamp)}] [${esc(l.level)}] ${esc(l.message)}</div>`
+      ).join('') || '<div class="empty">暂无日志</div>';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function toggleStorageFields() {
+      const b = document.getElementById('cfg-storage-backend').value;
+      document.getElementById('box-local').style.display = b === 'local' ? 'block' : 'none';
+      document.getElementById('box-webdav').style.display = b === 'webdav' ? 'grid' : 'none';
+      document.getElementById('box-rclone').style.display = b === 'rclone' ? 'grid' : 'none';
+    }
+
+    async function loadConfig() {
+      const res = await fetch('/api/config');
+      const cfg = await res.json();
+      currentCfg = cfg;
+      document.getElementById('cfg-subgroups').value = (cfg.preferences.subgroup_priority || []).join('\n');
+      document.getElementById('cfg-resolutions').value = (cfg.preferences.resolution_priority || []).join(', ');
+      document.getElementById('cfg-languages').value = (cfg.preferences.language_priority || []).join(', ');
+      document.getElementById('cfg-remote-prefs').value = cfg.preferences.remote_preferences_url || '';
+      document.getElementById('cfg-archive-mode').value = cfg.archive.mode || 'on_download';
+      document.getElementById('cfg-tracker-provider').value = cfg.tracker.provider || 'bangumi';
+      document.getElementById('cfg-storage-backend').value = cfg.storage.backend || 'local';
+      document.getElementById('cfg-interval').value = cfg.scheduler.interval_minutes || 30;
+      document.getElementById('cfg-ttl-days').value = cfg.archive.cleanup_original_after_days || 0;
+      document.getElementById('cfg-local-dir').value = cfg.storage.local.target_dir || '';
+      document.getElementById('cfg-webdav-url').value = cfg.storage.webdav.url || '';
+      document.getElementById('cfg-webdav-dir').value = cfg.storage.webdav.remote_dir || '/AnimeGuardian';
+      document.getElementById('cfg-webdav-user').value = cfg.storage.webdav.username || '';
+      document.getElementById('cfg-webdav-pass').value = cfg.storage.webdav.password || '';
+      document.getElementById('cfg-rclone-remote').value = cfg.storage.rclone.remote || '';
+      document.getElementById('cfg-rclone-bin').value = cfg.storage.rclone.binary || 'rclone';
+      toggleStorageFields();
+    }
+
+    async function saveSettings() {
+      const splitList = (s, sep) => s.split(sep).map(x => x.trim()).filter(Boolean);
+      const patch = {
+        preferences: {
+          subgroup_priority: splitList(document.getElementById('cfg-subgroups').value, '\n'),
+          resolution_priority: splitList(document.getElementById('cfg-resolutions').value, ','),
+          language_priority: splitList(document.getElementById('cfg-languages').value, ','),
+          remote_preferences_url: document.getElementById('cfg-remote-prefs').value.trim(),
+        },
+        tracker: { provider: document.getElementById('cfg-tracker-provider').value },
+        archive: {
+          mode: document.getElementById('cfg-archive-mode').value,
+          cleanup_original_after_days: Number(document.getElementById('cfg-ttl-days').value || 0),
+        },
+        scheduler: { interval_minutes: Math.max(5, Number(document.getElementById('cfg-interval').value || 30)) },
+        storage: {
+          backend: document.getElementById('cfg-storage-backend').value,
+          local: { target_dir: document.getElementById('cfg-local-dir').value.trim() },
+          webdav: {
+            url: document.getElementById('cfg-webdav-url').value.trim(),
+            remote_dir: document.getElementById('cfg-webdav-dir').value.trim(),
+            username: document.getElementById('cfg-webdav-user').value.trim(),
+            password: document.getElementById('cfg-webdav-pass').value,
+          },
+          rclone: {
+            remote: document.getElementById('cfg-rclone-remote').value.trim(),
+            binary: document.getElementById('cfg-rclone-bin').value.trim() || 'rclone',
+          },
+        },
+      };
+      const res = await fetch('/api/config', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast('✅ 设置已保存并立即生效');
+        refreshStatus();
+      } else {
+        showToast('❌ 保存失败: ' + (data.detail || '未知错误'));
+      }
+    }
+
+    refreshStatus();
+    setInterval(refreshStatus, 5000);
+  </script>
+</body>
+</html>

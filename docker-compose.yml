@@ -1,0 +1,15 @@
+services:
+  anime-guardian:
+    build: .
+    image: ghcr.io/oukai0529/animeguardian:latest
+    container_name: anime-guardian
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Shanghai
+    ports:
+      - "8765:8765"
+    volumes:
+      - ./config.json:/app/config.json
+      - ./data:/app/data
+      - /path/to/downloads:/downloads
+      - /path/to/archives:/archives

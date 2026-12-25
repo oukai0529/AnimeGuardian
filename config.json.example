@@ -3,19 +3,87 @@
         "app_id": "",
         "app_secret": "",
         "access_token": "",
-        "refresh_token": ""
+        "refresh_token": "",
+        "base_url": "https://api.bgm.tv",
+        "oauth_url": "https://bgm.tv",
+        "oauth_fallback_url": "https://chii.in"
+    },
+    "tracker": {
+        "provider": "bangumi",
+        "local_watchlist": []
     },
     "deepseek": {
-        "api_key": ""
+        "enabled": true,
+        "api_key": "",
+        "base_url": "https://api.deepseek.com",
+        "model": "deepseek-chat"
     },
     "qbittorrent": {
         "host": "localhost",
         "port": 8080,
         "username": "admin",
-        "password": ""
+        "password": "",
+        "category": "AnimeGuardian",
+        "exclude_file_extensions": [".txt", ".html", ".url", ".nfo"]
+    },
+    "preferences": {
+        "subgroup_priority": ["LoliHouse", "桜都字幕组", "北宇治字幕组", "喵萌奶茶屋", "ANi", "SweetSub"],
+        "resolution_priority": ["1080p", "2160p", "4K", "720p"],
+        "language_priority": ["简日", "简体", "CHS", "GB", "繁日"],
+        "exclude_keywords": ["合集", "全集", "01-12", "01-24", "招募", "BDRip"],
+        "remote_preferences_url": ""
+    },
+    "rss": {
+        "mikan_base_url": "https://mikanani.me",
+        "custom_feeds": []
+    },
+    "archive": {
+        "enabled": true,
+        "mode": "on_download",
+        "seven_zip_path": "7z",
+        "compression_level": 0,
+        "split_size": "",
+        "temp_dir": "data/tmp_archives",
+        "delete_archive_after_upload": true,
+        "delete_original": false,
+        "cleanup_original_after_days": 0
+    },
+    "github": {
+        "token": "",
+        "gist_id": "",
+        "gist_filename": "keys_db.json"
+    },
+    "storage": {
+        "backend": "local",
+        "local": {
+            "target_dir": "/mnt/d/Anime_Archive"
+        },
+        "webdav": {
+            "url": "",
+            "username": "",
+            "password": "",
+            "remote_dir": "/AnimeGuardian"
+        },
+        "rclone": {
+            "binary": "rclone",
+            "remote": "",
+            "extra_args": []
+        }
     },
     "paths": {
         "download_dir": "",
-        "archive_dir": ""
+        "data_dir": "data"
+    },
+    "scheduler": {
+        "interval_minutes": 30,
+        "auto_start": true
+    },
+    "web": {
+        "host": "0.0.0.0",
+        "port": 8765
+    },
+    "notifications": {
+        "wsl_toast": false,
+        "webhook_url": ""
     }
 }
